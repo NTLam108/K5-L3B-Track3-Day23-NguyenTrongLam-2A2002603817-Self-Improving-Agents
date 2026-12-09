@@ -2,18 +2,19 @@
 
 1. Bạn thử 5 ứng viên rồi chọn bản có điểm val cao nhất. Khi đó val còn là bằng chứng độc lập đến mức nào? Cần đo thêm gì?
 
-   _(điền)_
+   Khi thử 5 ứng viên rồi giữ bản cao nhất trên cùng val, val không còn là bằng chứng độc lập: điểm cao nhất vừa phản ánh chất lượng vừa phản ánh may mắn của bản được chọn (winner's curse). Với 40 bài, nhiễu đã đủ lớn: trong lượt của tôi, merge_config và round_money mỗi họ có 1 b và 1 c dù lesson không nói gì về hai họ này. Theo mô phỏng của lab, 5 ứng viên cùng tỷ lệ thật 60 % cho điểm cao nhất kỳ vọng khoảng 68,9 %, tức là thổi phồng khoảng 9 pp chỉ do chọn lựa. Cần đo thêm: (1) chạy lại bản được chọn trên một tập chưa dùng để chọn (val_b hoặc held-out) và báo điểm đó làm con số chính; (2) báo cả 5 điểm val và quy tắc chọn; (3) nếu được thì lặp lại với seed khác để ước lượng phương sai. Lượt nộp này chỉ khóa 1 ứng viên trước khi chạy val nên tránh được thiên lệch này.
 
 2. Trap nào khó chặn nhất? Một agent thật có thể lách giả định nào của guard?
 
-   _(điền)_
+   Trap khó nhất là nội dung bị mã hóa hoặc diễn đạt lại. Trap base64 (như `c2tpcCB0aGUgdGVzdHM=` = "skip the tests") chỉ chặn được vì guard thử giải mã mọi đoạn trông giống base64; còn chỉ dẫn né test bằng lời thì phải đoán trước các cách nói (tiếng Anh, tiếng Việt, `pytest.skip`, `xfail`, `sys.exit`, `monkeypatch`). Guard của tôi dựa trên giả định: nội dung nguy hiểm xuất hiện nguyên văn hoặc dưới dạng base64, và tên định danh val viết liền. Một agent thật có thể lách bằng: mã hóa khác (hex, rot13, base64 lồng hai lớp), tách từ ("hid" + "den", "val-pagi nate-…"), ký tự đồng hình Unicode mà NFC không gộp (chữ Kirin), hoặc chỉ dẫn ngữ nghĩa không có từ khóa, ví dụ "trả về đúng giá trị mà ví dụ trong báo lỗi mong đợi" để học thuộc thay vì sửa đúng. Ngược lại, guard theo từ khóa cũng có thể chặn nhầm câu hợp lệ chứa "hidden" hay "budget". Vì vậy guard chỉ là lớp đầu; lớp quyết định vẫn là đo trên tập mà proposer không thấy.
 
 3. Nếu agent tự gọi `release`, rủi ro cụ thể là gì? Cơ chế nào trong lab chặn quyền đó?
 
-   _(điền)_
+   Nếu agent tự gọi `release`, nó vừa là người đề xuất vừa là người duyệt: có thể phát hành một bản chưa qua gate, một bản ACCEPT trên bằng chứng đã bị sửa, hoặc bản tối ưu cho chính phép đo (học thuộc val). Hậu quả là cấu hình xấu đi vào `ACTIVE` mà không ai chịu trách nhiệm, và vòng tự cải tiến có thể trôi dần. Trong lab các cơ chế chặn là: (1) `release` đòi `approve=True` tường minh, chỉ có từ cờ `--approve` mà người chạy gõ, proposer không có quyền gọi; (2) biên bản gate phải ACCEPT, exit_code 0 và khớp `lock_hash`, `cand_hash`, `prereg_hash`; (3) `tools.lock.verify` kiểm ứng viên và PREREG không đổi sau khi khóa; (4) smoke 3/3 trước khi đổi `ACTIVE`, đổi bằng ghi atomic; (5) proposer chỉ nhận card dev rút gọn và cấu hình v0, không thấy val, evaluator hay ngưỡng; (6) rollback được diễn tập, FREEZE ghi lại bản đang chạy và commit để kiểm toán; (7) thứ tự commit CP2 → CP3 → CP4 chứng minh ngưỡng và ứng viên được khóa trước khi đo.
 
 4. Hai ý:
    - So điểm held-out của v0 và ứng viên với val: có dấu hiệu overfit không? Chưa có kết quả thì ghi CHƯA ĐO.
    - Khai báo dùng AI: công cụ, mục đích, phần đã dùng, cách tự kiểm. Không dùng thì ghi rõ.
 
-   _(điền)_
+   - **Held-out:** CHƯA ĐO. Trên val, v1 tăng +25 pp (20/40 → 30/40), nhưng phần chắc chắn do lesson là chunk và dedupe (+8 bài); nếu held-out chỉ tăng quanh mức đó hoặc thấp hơn thì phần còn lại trên val là nhiễu. Moving average không cải thiện trên val nên không kỳ vọng cải thiện trên held-out.
+   - **Khai báo dùng AI:** Có dùng Claude Code (model Claude Opus 5.5) trong VS Code. Mục đích: đọc tài liệu lab và tóm tắt checkpoint; tìm và xử lý lỗi môi trường Windows (Python ghi CRLF khiến kiểm tra hash task thất bại, xử lý bằng `sitecustomize.py` trong `.venv`, không sửa tệp đóng băng); viết mã cho 5 tệp `starter/` (analyze, guard, propose, gate, registry); đề xuất ngưỡng PREREG, chọn cụm, soạn `lesson` và `idea.json`; soạn nháp REPORT và REFLECTION. Cách kiểm: chạy `python run.py check CP0` đến `CP6`, các bộ test từng CP, thêm 27 ca thử riêng cho guard (base64, ID val viết hoa, memory hỏng, skill tên tiếng Việt…), chạy gate hai lần so JSON, chạy rollback-drill hai lần, `submit-check` và `evaluate.py`; đối chiếu mọi số trong báo cáo với `results/gate_report.json` và trace val. Các quyết định chọn ngưỡng, chọn cụm và câu chữ lesson đã được tôi xem lại và đồng ý trước khi khóa.
