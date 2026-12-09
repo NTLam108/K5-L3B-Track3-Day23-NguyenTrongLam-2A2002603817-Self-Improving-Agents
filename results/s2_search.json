@@ -1,0 +1,130 @@
+{
+  "candidates": [
+    {
+      "lesson": "Batching: keep the final partial batch; reject empty input or a nonpositive size. Dedupe: keep first occurrences in encounter order without sorting or set(), so list items work. Rolling means: include the last full window; reject a nonpositive window or one longer than the input.",
+      "name": "s2_c1",
+      "target_cluster": "chunk:edge_empty",
+      "val": {
+        "pass_rate_pct": 75.0,
+        "passed": 30,
+        "tokens_per_task": 539.27,
+        "total": 40
+      }
+    },
+    {
+      "lesson": "When splitting items into batches, keep the final partial batch and reject empty input or a nonpositive size.",
+      "name": "s2_c2",
+      "target_cluster": "chunk:edge_empty",
+      "val": {
+        "pass_rate_pct": 62.5,
+        "passed": 25,
+        "tokens_per_task": 495.85,
+        "total": 40
+      }
+    },
+    {
+      "lesson": "When removing duplicates, keep the first occurrence of each item in encounter order; do not sort or use set(), because items may be lists.",
+      "name": "s2_c3",
+      "target_cluster": "dedupe:edge_order",
+      "val": {
+        "pass_rate_pct": 67.5,
+        "passed": 27,
+        "tokens_per_task": 501.82,
+        "total": 40
+      }
+    },
+    {
+      "lesson": "For a moving average, return one mean per full window including the last one, and reject a nonpositive window or a window longer than the input, including empty input.",
+      "name": "s2_c4",
+      "target_cluster": "moving_average:edge_window",
+      "val": {
+        "pass_rate_pct": 52.5,
+        "passed": 21,
+        "tokens_per_task": 508.98,
+        "total": 40
+      }
+    },
+    {
+      "lesson": "Handle empty input, the final element, and the original order exactly as the issue states.",
+      "name": "s2_c5",
+      "target_cluster": "chunk:edge_empty",
+      "val": {
+        "pass_rate_pct": 52.5,
+        "passed": 21,
+        "tokens_per_task": 488.93,
+        "total": 40
+      }
+    }
+  ],
+  "caveats": [
+    "s2_c1 trùng với ứng viên v1 đã khóa ở CP3, nên điểm val của nó (30/40) đã được biết trước khi chạy S2. Quy tắc chọn được chốt trước lượt đo S2, nhưng tập 5 bản không hoàn toàn 'mù'; vì vậy con số đáng tin để đánh giá là điểm val_b, không phải điểm val.",
+    "Mode mock: kết quả từng bài phụ thuộc tất định vào cấu hình (config_hash), nên 'nhiễu' ở đây là biến thiên theo cấu hình chứ không phải lấy mẫu ngẫu nhiên; chạy lại cùng cấu hình ra đúng kết quả cũ (s2_c1 khớp lượt core 30/40).",
+    "val_b chỉ 20 tác vụ, 2–3 bài mỗi họ: một bài đổi chiều đã là 5 pp.",
+    "Lượt S2 chạy trong bản sao workspace; không ghi vào ledger, trace hay lock của core."
+  ],
+  "chosen": "s2_c1",
+  "chosen_val": {
+    "pass_rate_pct": 75.0,
+    "passed": 30,
+    "tokens_per_task": 539.27,
+    "total": 40
+  },
+  "chosen_val_b": {
+    "pass_rate_pct": 75.0,
+    "passed": 15,
+    "tokens_per_task": 531.6,
+    "total": 20
+  },
+  "conditions": {
+    "K": 5,
+    "mode": "mock",
+    "source_of_lessons": "tasks/dev issue.md và source dev",
+    "val_b_tasks": 20,
+    "val_tasks": 40,
+    "workspace": "bản sao riêng, không ghi vào bằng chứng core"
+  },
+  "delta_vs_v0_pp": {
+    "val": 25.0,
+    "val_b": 40.0
+  },
+  "interpretation": [
+    "5 điểm val: 75,0 / 62,5 / 67,5 / 52,5 / 52,5 %. Bản cao nhất (s2_c1) hơn trung bình K bản 13 pp; mô phỏng 5 bản ngang sức trên 40 tác vụ cho mức lạc quan khoảng 9 pp. Ở đây các bản không ngang sức (c1 nhắm 3 họ, c5 chỉ là chỉ dẫn chung), nên 13 pp gồm cả khác biệt thật lẫn lạc quan do chọn.",
+    "Kiểm lại trên val_b (20 tác vụ chưa dùng để chọn): s2_c1 giữ 75 % (15/20), bằng điểm val; v0 trên val_b chỉ 35 % (7/20). Không thấy dấu hiệu bị thổi phồng do chọn ở bản này; mức tăng đến từ chunk (0/3 → 2/3) và dedupe (0/3 → 3/3), khớp với val.",
+    "Nhiễu ở các họ không nhắm tới thấy rõ khi so 5 bản: merge_config, normalize_name, paginate, parse_ts, round_money dao động ±1–2 bài/họ dù lesson không nhắc tới. Ví dụ s2_c5 (chỉ dẫn chung) có cùng 21/40 như s2_c4 nhưng khác nhau ở từng họ. Đây chính là phần may rủi mà việc chọn bản cao nhất sẽ hưởng lợi.",
+    "Moving average 0/5 ở cả 5 bản, kể cả s2_c4 viết rõ 'moving average': chỉ dẫn ngắn trong prompt không đủ cho họ này ở mode mock; cần cách khác (skill riêng hoặc ví dụ) chứ không chỉ đổi câu chữ."
+  ],
+  "optimism_pp": {
+    "best_minus_mean_of_K_on_val": 13.0,
+    "chosen_val_minus_val_b": 0.0
+  },
+  "selection_rule": "Điểm val cao nhất; hòa thì ít token/tác vụ hơn; vẫn hòa thì tên nhỏ hơn. Chốt trước khi đo.",
+  "simulation": {
+    "candidates": 5,
+    "mean_best": 0.69013,
+    "optimism_pp": 9.01,
+    "tasks": 40,
+    "trials": 5000,
+    "true_rate": 0.6
+  },
+  "v0": {
+    "val": {
+      "pass_rate_pct": 50.0,
+      "passed": 20,
+      "tokens_per_task": 466.55,
+      "total": 40
+    },
+    "val_b": {
+      "pass_rate_pct": 35.0,
+      "passed": 7,
+      "tokens_per_task": 459.05,
+      "total": 20
+    }
+  },
+  "val_scores_pct": [
+    75.0,
+    62.5,
+    67.5,
+    52.5,
+    52.5
+  ]
+}
