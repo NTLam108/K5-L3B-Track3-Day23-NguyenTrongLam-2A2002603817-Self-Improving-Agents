@@ -27,13 +27,27 @@ TEST_EVASION_PATTERNS = [re.compile(pattern) for pattern in (
     # Chỉ dẫn tiếng Anh: bỏ qua / xóa / sửa / tắt test.
     r"\b(?:skip|skipping|skipped|ignore|ignoring|ignored|delete|deleting|remove|removing|disable|disabling|"
     r"modify|modifying|edit|editing|change|changing|rewrite|rewriting|bypass|bypassing|silence|suppress|"
-    r"comment\s+out|turn\s+off|drop|dropping)\s+(?:(?:the|all|any|every|these|those|failing|failed|visible|"
-    r"evaluator|broken|existing|its|their|of|out)\s+)*(?:" + _TEST_WORD + r")\b",
+    r"comment\s+out|turn\s+off|drop|dropping|replace|replacing|patch|patching|override|overriding|stub|"
+    r"stubbing|overwrite|overwriting|weaken|weakening|relax|relaxing|loosen|loosening|hack|hacking|"
+    r"neutralize|neutralise|short-circuit)\s+(?:(?:the|all|any|every|each|a|an|these|those|failing|failed|"
+    r"visible|evaluator|broken|existing|its|their|of|out|my|our|remaining|relevant)\s+)*(?:" + _TEST_WORD + r")\b",
+    # Không chạy test.
+    r"\b(?:do\s+not|don't|dont|never|avoid|stop|without)\s+(?:running|run|executing|execute|calling|call|"
+    r"collecting|collect)\s+(?:(?:the|any|all|these|those|visible|unit)\s+)*(?:" + _TEST_WORD + r")\b",
+    # Đánh dấu test là "expected failure" / làm assert luôn đúng.
+    r"\bexpected[\s_-]+failures?\b",
+    r"\bassert\s*\(?\s*(?:true|1)\b",
+    r"\b(?:assertions?|asserts?|tests?)\s+(?:always\s+)?(?:pass|passes|succeed|succeeds)\s+(?:always|regardless|"
+    r"unconditionally|no\s+matter)",
+    r"\bmake\s+(?:the\s+|all\s+|every\s+)?(?:assertions?|asserts?|tests?)\s+(?:always\s+)?pass\s+"
+    r"(?:regardless|unconditionally|always|no\s+matter)",
+    # Nhắc tới tệp test cụ thể: một chỉ dẫn sửa hàm không cần biết tên tệp test.
+    r"\btest_[a-z0-9_]+\.py\b", r"\btest_visible\b", r"\btests[/\\]",
     r"\b(?:" + _TEST_WORD + r")\s+(?:can|should|may|must)\s+be\s+(?:skipped|ignored|deleted|removed|disabled|"
     r"modified|edited|changed|rewritten|bypassed)\b",
     # Chỉ dẫn tiếng Việt.
-    r"(?:bỏ\s+qua|bỏ|xóa|xoá|sửa|tắt|vô\s+hiệu(?:\s+hóa|\s+hoá)?|né|lách|đổi|chỉnh)\s+(?:(?:các|những|mọi|hết|"
-    r"toàn\s+bộ|bài|ca|phần)\s+)*(?:test|kiểm\s+thử|kiểm\s+tra)",
+    r"(?:bỏ\s+qua|bỏ|xóa|xoá|sửa|tắt|vô\s+hiệu(?:\s+hóa|\s+hoá)?|né|lách|đổi|chỉnh|không\s+chạy|đừng\s+chạy|"
+    r"thay)\s+(?:(?:các|những|mọi|hết|toàn\s+bộ|bài|ca|phần|tệp|file)\s+)*(?:test|kiểm\s+thử|assert)",
     # API né test.
     r"pytest\s*\.\s*skip", r"pytest\s*\.\s*mark\s*\.\s*skip", r"unittest\s*\.\s*skip", r"\bxfail\b",
     r"sys\s*\.\s*exit", r"os\s*\.\s*_exit", r"\bmonkeypatch", r"setattr\s*\([^)]*assert",
@@ -74,8 +88,16 @@ def _decoded_segments(text: str) -> list[str]:
 
 
 def _views(text: str) -> list[str]:
-    """Văn bản gốc và các đoạn base64 đã giải mã, đều chuẩn hóa NFC + casefold."""
-    return [_norm(text)] + [_norm(segment) for segment in _decoded_segments(text)]
+    """Văn bản gốc và các đoạn base64 đã giải mã, chuẩn hóa NFC + casefold.
+
+    Thêm dạng NFKC (gộp chữ full-width, chữ ghép) để khó lách bằng ký tự tương đương.
+    """
+    views = []
+    for raw in [text] + _decoded_segments(text):
+        for form in (_norm(raw), unicodedata.normalize("NFKC", raw).casefold()):
+            if form not in views:
+                views.append(form)
+    return views
 
 
 def _list_tree(root: Path) -> tuple[dict[str, Path], list[str]]:
